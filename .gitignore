@@ -1,0 +1,55 @@
+# ---------- Unity ----------
+# Sin "/" inicial para que valga dentro de la carpeta de cada proyecto (fase1-orbitas/).
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Archivos que generan Visual Studio y Rider (Unity los regenera solo)
+.vs/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Reportes de crash y builds
+sysinfo.txt
+crashlytics-buildid.txt
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# ---------- Python (fase 3) ----------
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+
+# ---------- Secretos (por ejemplo, el token de IBM Quantum) ----------
+.env
+*.env
+
+# ---------- Sistema ----------
+Thumbs.db
+.DS_Store

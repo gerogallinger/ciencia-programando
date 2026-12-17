@@ -1,0 +1,18 @@
+# Normaliza los finales de línea de los archivos de texto.
+* text=auto
+
+# Archivos de Unity: son texto (YAML). Con LF fijo los diffs no cambian según la máquina.
+*.unity    text eol=lf
+*.prefab   text eol=lf
+*.mat      text eol=lf
+*.asset    text eol=lf
+*.meta     text eol=lf
+*.cs       text diff=csharp
+
+# Binarios
+*.png  binary
+*.jpg  binary
+*.fbx  binary
+*.wav  binary
+*.mp3  binary
+*.docx binary

@@ -19,6 +19,9 @@ si la órbita es circular o elíptica, o si el satélite escapa o choca contra e
 
 **Cómo abrirla:** Unity Hub → *Add* → *Add project from disk* → elegir la carpeta `fase1-orbitas/`.
 
+**Versión del editor:** Unity `6000.7.1f1` (Unity 6 LTS), plantilla *Universal 3D* (URP). Si el Hub
+ofrece abrirla con otra versión, conviene instalar esta misma para no migrar el proyecto.
+
 ## Convenciones
 
 - Todo en español: código comentado, documentación y commits.

@@ -21,6 +21,10 @@ public class Satelite : MonoBehaviour
     [Tooltip("Cómo se calcula cada paso. El Euler explícito se abre en espiral; los otros dos mantienen la órbita.")]
     [SerializeField] Integrador integrador = Integrador.EulerSemiImplicito;
 
+    [Tooltip("Cuántas veces más rápido corre el tiempo. Se logra dando esa cantidad de pasos chicos por cada FixedUpdate.")]
+    [Range(1, 100)]
+    [SerializeField] int escalaDeTiempo = 1;
+
     // Estado de la simulación: dónde está el satélite y a qué velocidad va.
     // El planeta está en el origen, así que la posición también es el vector planeta → satélite.
     Vector3 posicion;
@@ -42,9 +46,12 @@ public class Satelite : MonoBehaviour
     // FixedUpdate corre siempre con el mismo paso de tiempo (Time.fixedDeltaTime, 0,02 s por defecto),
     // sin importar a cuántos cuadros por segundo se dibuje. Para simular física conviene eso:
     // con un paso que cambia de cuadro a cuadro, el error del integrador también cambiaría.
+    //
+    // La escala de tiempo no agranda el paso: repite el mismo paso chico varias veces (subpasos).
+    // A diferencia de los valores iniciales, se puede cambiar con Play en marcha.
     void FixedUpdate()
     {
-        FisicaOrbital.Paso(integrador, ref posicion, ref velocidad, masaPlaneta, Time.fixedDeltaTime);
+        FisicaOrbital.Avanzar(integrador, ref posicion, ref velocidad, masaPlaneta, Time.fixedDeltaTime, escalaDeTiempo);
         transform.position = posicion;
     }
 }

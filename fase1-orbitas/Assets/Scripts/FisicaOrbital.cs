@@ -144,6 +144,19 @@ public static class FisicaOrbital
                 break;
         }
     }
+
+    // Da varios pasos seguidos, todos del mismo tamaño dt. Sirve para acelerar el tiempo.
+    //
+    // Para que la simulación vaya 10 veces más rápido hay dos caminos:
+    //   a) un solo paso con dt 10 veces más grande: barato, pero el error de cada paso crece con el dt
+    //      (el satélite "corta camino" por tramos rectos más largos) y la órbita se deforma;
+    //   b) 10 pasos con el dt de siempre: cuesta 10 veces más cuentas, pero la precisión no cambia.
+    // Usamos (b). El costo es insignificante: cada paso son unas pocas sumas y multiplicaciones.
+    public static void Avanzar(Integrador integrador, ref Vector3 posicion, ref Vector3 velocidad, float masaPlaneta, float dt, int subpasos)
+    {
+        for (int i = 0; i < subpasos; i++)
+            Paso(integrador, ref posicion, ref velocidad, masaPlaneta, dt);
+    }
 }
 
 // Las tres maneras de avanzar un paso de tiempo. Unity lo muestra como un desplegable en el Inspector.

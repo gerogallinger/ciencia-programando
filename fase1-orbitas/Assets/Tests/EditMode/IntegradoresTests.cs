@@ -149,6 +149,60 @@ public class IntegradoresTests
         }
     }
 
+    [Test]
+    public void Avanzar_con_N_subpasos_es_lo_mismo_que_dar_N_pasos_seguidos()
+    {
+        Vector3 posicion = new Vector3(Radio, 0f, 0f);
+        Vector3 velocidad = new Vector3(0f, 10f, 0f);
+        Vector3 posicionEsperada = posicion;
+        Vector3 velocidadEsperada = velocidad;
+
+        FisicaOrbital.Avanzar(Integrador.EulerSemiImplicito, ref posicion, ref velocidad, Masa, Dt, 10);
+
+        for (int i = 0; i < 10; i++)
+            FisicaOrbital.PasoEulerSemiImplicito(ref posicionEsperada, ref velocidadEsperada, Masa, Dt);
+
+        Assert.AreEqual(posicionEsperada, posicion);
+        Assert.AreEqual(velocidadEsperada, velocidad);
+    }
+
+    [Test]
+    public void Con_escala_de_tiempo_x10_por_subpasos_la_orbita_sigue_cerrada()
+    {
+        Vector3 posicion = new Vector3(Radio, 0f, 0f);
+        Vector3 velocidad = new Vector3(0f, FisicaOrbital.VelocidadCircular(Masa, Radio), 0f);
+
+        // 314 "FixedUpdate" a x10 = 10 vueltas simuladas en el tiempo de una.
+        float mayorDesvio = 0f;
+        for (int cuadro = 0; cuadro < PasosPorVuelta; cuadro++)
+        {
+            FisicaOrbital.Avanzar(Integrador.EulerSemiImplicito, ref posicion, ref velocidad, Masa, Dt, 10);
+            mayorDesvio = Mathf.Max(mayorDesvio, Mathf.Abs(posicion.magnitude - Radio));
+        }
+
+        Assert.Less(mayorDesvio, Radio * 0.05f);
+    }
+
+    [Test]
+    public void Agrandar_el_dt_en_vez_de_usar_subpasos_deforma_la_orbita()
+    {
+        // La forma "fácil" de acelerar el tiempo: un solo paso 10 veces más largo (dt = 0,2).
+        Vector3 posicion = new Vector3(Radio, 0f, 0f);
+        Vector3 velocidad = new Vector3(0f, FisicaOrbital.VelocidadCircular(Masa, Radio), 0f);
+
+        float desvioPasoGrande = 0f;
+        for (int cuadro = 0; cuadro < PasosPorVuelta; cuadro++)
+        {
+            FisicaOrbital.PasoEulerSemiImplicito(ref posicion, ref velocidad, Masa, Dt * 10f);
+            desvioPasoGrande = Mathf.Max(desvioPasoGrande, Mathf.Abs(posicion.magnitude - Radio));
+        }
+
+        // Recorre el mismo tiempo simulado que con subpasos, pero se aparta del círculo
+        // varias veces más: el error de cada paso crece con el tamaño del dt.
+        float desvioSubpasos = MayorDesvioDelRadio(Integrador.EulerSemiImplicito);
+        Assert.Greater(desvioPasoGrande, desvioSubpasos * 3f);
+    }
+
     // Simula 10 vueltas de la órbita circular y devuelve cuánto se apartó el radio de su valor ideal.
     static float MayorDesvioDelRadio(Integrador integrador)
     {

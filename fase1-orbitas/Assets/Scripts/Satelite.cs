@@ -21,6 +21,9 @@ public class Satelite : MonoBehaviour
     [Tooltip("Cómo se calcula cada paso. El Euler explícito se abre en espiral; los otros dos mantienen la órbita.")]
     [SerializeField] Integrador integrador = Integrador.EulerSemiImplicito;
 
+    [Tooltip("Radio del planeta. Tiene que coincidir con el tamaño de la esfera Planeta (escala 4 = radio 2).")]
+    [SerializeField] float radioPlaneta = 2f;
+
     [Tooltip("Cuántas veces más rápido corre el tiempo. Se logra dando esa cantidad de pasos chicos por cada FixedUpdate.")]
     [Range(1, 100)]
     [SerializeField] int escalaDeTiempo = 1;
@@ -32,6 +35,15 @@ public class Satelite : MonoBehaviour
 
     public Vector3 Posicion => posicion;
     public Vector3 Velocidad => velocidad;
+    public float MasaPlaneta => masaPlaneta;
+
+    // Qué órbita corresponde a las condiciones de lanzamiento, y con cuánta energía salió.
+    // Se calculan una sola vez, al arrancar: son el "pronóstico" contra el que comparar la simulación.
+    public TipoOrbita TipoDeOrbita { get; private set; }
+    public float EnergiaInicial { get; private set; }
+
+    // Pasa a true cuando el satélite toca el planeta. Desde ahí queda quieto.
+    public bool Choco { get; private set; }
 
     void Start()
     {
@@ -41,6 +53,10 @@ public class Satelite : MonoBehaviour
         posicion = new Vector3(distanciaInicial, 0f, 0f);
         velocidad = new Vector3(0f, velocidadInicial, 0f);
         transform.position = posicion;
+
+        TipoDeOrbita = FisicaOrbital.Clasificar(posicion, velocidad, masaPlaneta, radioPlaneta);
+        EnergiaInicial = FisicaOrbital.Energia(posicion, velocidad, masaPlaneta);
+        Choco = false;
     }
 
     // FixedUpdate corre siempre con el mismo paso de tiempo (Time.fixedDeltaTime, 0,02 s por defecto),
@@ -51,7 +67,10 @@ public class Satelite : MonoBehaviour
     // A diferencia de los valores iniciales, se puede cambiar con Play en marcha.
     void FixedUpdate()
     {
-        FisicaOrbital.Avanzar(integrador, ref posicion, ref velocidad, masaPlaneta, Time.fixedDeltaTime, escalaDeTiempo);
+        if (Choco)
+            return;
+
+        Choco = FisicaOrbital.Avanzar(integrador, ref posicion, ref velocidad, masaPlaneta, Time.fixedDeltaTime, escalaDeTiempo, radioPlaneta);
         transform.position = posicion;
     }
 }

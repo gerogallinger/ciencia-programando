@@ -152,11 +152,117 @@ public static class FisicaOrbital
     //      (el satélite "corta camino" por tramos rectos más largos) y la órbita se deforma;
     //   b) 10 pasos con el dt de siempre: cuesta 10 veces más cuentas, pero la precisión no cambia.
     // Usamos (b). El costo es insignificante: cada paso son unas pocas sumas y multiplicaciones.
-    public static void Avanzar(Integrador integrador, ref Vector3 posicion, ref Vector3 velocidad, float masaPlaneta, float dt, int subpasos)
+    //
+    // Si se pasa el radio del planeta, después de cada paso revisa si el satélite quedó adentro.
+    // En ese caso corta ahí y devuelve true ("chocó"). Hay que revisarlo paso por paso y no al final:
+    // a x100 el satélite podría atravesar el planeta entero entre una revisión y la siguiente.
+    // Con radio 0 (el valor por defecto) no hay planeta contra el que chocar.
+    public static bool Avanzar(Integrador integrador, ref Vector3 posicion, ref Vector3 velocidad, float masaPlaneta, float dt, int subpasos, float radioPlaneta = 0f)
     {
         for (int i = 0; i < subpasos; i++)
+        {
             Paso(integrador, ref posicion, ref velocidad, masaPlaneta, dt);
+
+            if (posicion.magnitude < radioPlaneta)
+                return true;
+        }
+
+        return false;
     }
+
+    // ---------- Qué órbita es ----------
+    //
+    // Con solo saber dónde está el satélite y a qué velocidad va en un instante, se puede saber
+    // cómo va a ser toda su trayectoria, sin simularla. Alcanzan dos cantidades que la gravedad
+    // no cambia nunca: la energía y el momento angular.
+
+    // Energía por unidad de masa (o sea, sin multiplicar por la masa del satélite, que no influye).
+    //
+    //   E = v²/2 − G·M/r
+    //       └ cinética: la del movimiento
+    //              └ potencial: negativa, y más negativa cuanto más cerca del planeta
+    //
+    // A lo largo de la órbita las dos partes se intercambian (cerca del planeta va más rápido,
+    // lejos va más lento), pero la suma no cambia. El signo decide el destino:
+    //   E < 0  → no le alcanza para salir del pozo: queda atado, dando vueltas.
+    //   E ≥ 0  → le sobra velocidad: se va y no vuelve.
+    // Si en la simulación la energía cambia, es error del integrador (ver Euler explícito).
+    public static float Energia(Vector3 posicion, Vector3 velocidad, float masaPlaneta)
+    {
+        return 0.5f * velocidad.sqrMagnitude - G * masaPlaneta / posicion.magnitude;
+    }
+
+    // Excentricidad: un número que dice qué forma tiene la órbita.
+    //
+    //   e = 0          círculo
+    //   0 < e < 1      elipse, más estirada cuanto más cerca de 1
+    //   e = 1          parábola (escapa con lo justo)
+    //   e > 1          hipérbola (escapa con velocidad de sobra)
+    //
+    // Se calcula con la energía E y el momento angular h:
+    //
+    //   h = |posición × velocidad|          (producto vectorial)
+    //   e = √(1 + 2·E·h² / (G·M)²)
+    //
+    // El momento angular mide cuánto "gira" el satélite alrededor del planeta: es la distancia
+    // por la parte de la velocidad que va de costado. La gravedad tira siempre hacia el centro,
+    // nunca de costado, así que no lo puede cambiar (es la segunda ley de Kepler).
+    public static float Excentricidad(Vector3 posicion, Vector3 velocidad, float masaPlaneta)
+    {
+        float gm = G * masaPlaneta;
+        float energia = Energia(posicion, velocidad, masaPlaneta);
+        float h = Vector3.Cross(posicion, velocidad).magnitude;
+
+        // En un círculo perfecto lo de adentro de la raíz da exactamente 0, y por el redondeo
+        // de los float puede quedar apenas negativo. Mathf.Max evita la raíz de un negativo.
+        return Mathf.Sqrt(Mathf.Max(0f, 1f + 2f * energia * h * h / (gm * gm)));
+    }
+
+    // Periapsis: la distancia mínima al centro del planeta a lo largo de toda la órbita.
+    //
+    //   periapsis = h² / (G·M · (1 + e))
+    //
+    // Sirve para saber de antemano si el satélite va a chocar: si el periapsis es menor que el
+    // radio del planeta, en algún momento la órbita pasa por adentro.
+    // Si cae derecho (sin nada de velocidad de costado) h = 0 y el periapsis es 0: el centro.
+    public static float Periapsis(Vector3 posicion, Vector3 velocidad, float masaPlaneta)
+    {
+        float h = Vector3.Cross(posicion, velocidad).magnitude;
+        float e = Excentricidad(posicion, velocidad, masaPlaneta);
+
+        return h * h / (G * masaPlaneta * (1f + e));
+    }
+
+    // Por debajo de esta excentricidad llamamos "circular" a la órbita. Un círculo exacto (e = 0)
+    // no existe ni en la simulación ni en la realidad: la órbita de la Tierra tiene e = 0,017.
+    public const float ExcentricidadMaximaCircular = 0.01f;
+
+    // Dice en cuál de los cuatro casos cae la órbita, mirando solo un instante.
+    public static TipoOrbita Clasificar(Vector3 posicion, Vector3 velocidad, float masaPlaneta, float radioPlaneta)
+    {
+        // Energía positiva o cero: se va. (Simplificación: no miramos si antes de irse pasa por
+        // adentro del planeta; saliendo de costado, como en la escena, eso no ocurre.)
+        if (Energia(posicion, velocidad, masaPlaneta) >= 0f)
+            return TipoOrbita.Escape;
+
+        // Queda atado, pero la órbita atraviesa el planeta.
+        if (Periapsis(posicion, velocidad, masaPlaneta) < radioPlaneta)
+            return TipoOrbita.Choque;
+
+        if (Excentricidad(posicion, velocidad, masaPlaneta) < ExcentricidadMaximaCircular)
+            return TipoOrbita.Circular;
+
+        return TipoOrbita.Eliptica;
+    }
+}
+
+// Los cuatro destinos posibles de un satélite según cómo se lo lanza.
+public enum TipoOrbita
+{
+    Circular,
+    Eliptica,
+    Escape,
+    Choque,
 }
 
 // Las tres maneras de avanzar un paso de tiempo. Unity lo muestra como un desplegable en el Inspector.

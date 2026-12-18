@@ -268,6 +268,7 @@ GameObject:
   - component: {fileID: 671933787}
   - component: {fileID: 671933786}
   - component: {fileID: 671933785}
+  - component: {fileID: 671933789}
   m_Layer: 0
   m_Name: Satelite
   m_TagString: Untagged
@@ -291,6 +292,7 @@ MonoBehaviour:
   distanciaInicial: 10
   velocidadInicial: 10
   integrador: 1
+  radioPlaneta: 2
   escalaDeTiempo: 1
 --- !u!23 &671933786
 MeshRenderer:
@@ -364,6 +366,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &671933789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 671933784}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c5f63a00e1889d4ea6fb197ce114215, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Orbitas::HudOrbita
 --- !u!1 &940082723
 GameObject:
   m_ObjectHideFlags: 0

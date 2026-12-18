@@ -38,13 +38,14 @@ public static class CrearEscenaOrbitas
         // El componente que lo mueve (Assets/Scripts/Satelite.cs).
         satelite.AddComponent<Satelite>();
         satelite.AddComponent<HudOrbita>();
+        satelite.AddComponent<TrayectoriaOrbita>();
 
         // Cámara: mira de frente al plano XY desde atrás (Z negativo).
         // Ortográfica = sin perspectiva: una órbita circular se ve como un círculo perfecto.
         var camara = GameObject.Find("Main Camera").GetComponent<Camera>();
         camara.transform.SetPositionAndRotation(new Vector3(0f, 0f, -50f), Quaternion.identity);
         camara.orthographic = true;
-        camara.orthographicSize = 16f;              // mitad del alto visible, en unidades de la escena
+        camara.orthographicSize = 18f;              // mitad del alto visible, en unidades de la escena
         camara.clearFlags = CameraClearFlags.SolidColor;
         camara.backgroundColor = Color.black;        // fondo negro: el espacio
 

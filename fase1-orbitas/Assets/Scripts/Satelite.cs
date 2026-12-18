@@ -3,7 +3,7 @@ using UnityEngine;
 // Mueve el satélite alrededor del planeta con nuestra propia física (no la de Unity).
 //
 // Es un MonoBehaviour: un componente que se le pega a un objeto de la escena. Unity llama
-// solo a sus métodos: Start una vez al arrancar, y FixedUpdate a intervalos fijos de tiempo.
+// solo a sus métodos: Awake una vez al arrancar, y FixedUpdate a intervalos fijos de tiempo.
 //
 // Los campos [SerializeField] aparecen en el Inspector (seleccionando "Satelite" en la escena)
 // y se pueden cambiar ahí sin tocar el código. Los cambios se aplican al volver a darle Play.
@@ -36,6 +36,8 @@ public class Satelite : MonoBehaviour
     public Vector3 Posicion => posicion;
     public Vector3 Velocidad => velocidad;
     public float MasaPlaneta => masaPlaneta;
+    public float RadioPlaneta => radioPlaneta;
+    public Integrador Integrador => integrador;
 
     // Qué órbita corresponde a las condiciones de lanzamiento, y con cuánta energía salió.
     // Se calculan una sola vez, al arrancar: son el "pronóstico" contra el que comparar la simulación.
@@ -45,7 +47,9 @@ public class Satelite : MonoBehaviour
     // Pasa a true cuando el satélite toca el planeta. Desde ahí queda quieto.
     public bool Choco { get; private set; }
 
-    void Start()
+    // Awake corre antes que el Start de cualquier otro componente. Así, cuando la estela y el HUD
+    // arrancan, el satélite ya está en su lugar de salida.
+    void Awake()
     {
         // Condiciones iniciales: a la derecha del planeta y moviéndose hacia arriba.
         // La velocidad es perpendicular a la línea que une planeta y satélite; con el valor

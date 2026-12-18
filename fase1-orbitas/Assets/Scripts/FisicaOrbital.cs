@@ -254,6 +254,58 @@ public static class FisicaOrbital
 
         return TipoOrbita.Eliptica;
     }
+
+    // ---------- Mirar hacia adelante ----------
+
+    // Cuánto tarda en dar una vuelta completa. Es la tercera ley de Kepler:
+    //
+    //   T = 2π · √(a³ / (G·M))
+    //
+    // "a" es el semieje mayor: la mitad del largo de la elipse (en un círculo, el radio).
+    // Sale directo de la energía:  a = −G·M / (2·E).  Cuanta más energía, más grande la órbita.
+    //
+    // Lo notable: el período depende solo del tamaño (a), no de la forma. Una elipse muy
+    // estirada y un círculo con el mismo semieje tardan exactamente lo mismo.
+    //
+    // Si la energía no es negativa el satélite se escapa y nunca completa una vuelta: infinito.
+    public static float Periodo(Vector3 posicion, Vector3 velocidad, float masaPlaneta)
+    {
+        float gm = G * masaPlaneta;
+        float energia = Energia(posicion, velocidad, masaPlaneta);
+
+        if (energia >= 0f)
+            return float.PositiveInfinity;
+
+        float semieje = -gm / (2f * energia);
+        return 2f * Mathf.PI * Mathf.Sqrt(semieje * semieje * semieje / gm);
+    }
+
+    // Calcula por dónde va a pasar el satélite en los próximos pasos, sin moverlo.
+    //
+    // No usa ninguna fórmula nueva: es la misma simulación, corrida por adelantado sobre una
+    // copia de la posición y la velocidad (acá no llevan "ref", así que las originales no cambian).
+    // Usa el mismo integrador y el mismo dt, de modo que predice exactamente lo que va a
+    // pasar en pantalla, con los errores del integrador incluidos.
+    //
+    // Guarda la posición actual en puntos[0] y después una por paso. Devuelve cuántos puntos
+    // escribió. Corta antes si el satélite entra al planeta o si se llena el arreglo.
+    public static int Predecir(Integrador integrador, Vector3 posicion, Vector3 velocidad, float masaPlaneta, float dt, int pasos, float radioPlaneta, Vector3[] puntos)
+    {
+        puntos[0] = posicion;
+        int cantidad = 1;
+
+        while (cantidad <= pasos && cantidad < puntos.Length)
+        {
+            Paso(integrador, ref posicion, ref velocidad, masaPlaneta, dt);
+            puntos[cantidad] = posicion;
+            cantidad++;
+
+            if (posicion.magnitude < radioPlaneta)
+                break;
+        }
+
+        return cantidad;
+    }
 }
 
 // Los cuatro destinos posibles de un satélite según cómo se lo lanza.

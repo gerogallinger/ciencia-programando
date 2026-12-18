@@ -64,6 +64,106 @@ public class IntegradoresTests
         Assert.AreEqual(energiaInicial, Energia(posicion, velocidad), Mathf.Abs(energiaInicial) * 0.02f);
     }
 
+    [Test]
+    public void Euler_explicito_mueve_la_posicion_con_la_velocidad_vieja()
+    {
+        Vector3 posicion = new Vector3(10f, 0f, 0f);
+        Vector3 velocidad = new Vector3(0f, 10f, 0f);
+
+        FisicaOrbital.PasoEulerExplicito(ref posicion, ref velocidad, Masa, 0.1f);
+
+        // posición nueva  = (10, 0, 0) + (0, 10, 0)·0,1 = (10, 1, 0)   ← usa la velocidad VIEJA
+        // velocidad nueva = (0, 10, 0) + (−10, 0, 0)·0,1 = (−1, 10, 0)
+        Assert.AreEqual(10f, posicion.x, 1e-4f);
+        Assert.AreEqual(1f, posicion.y, 1e-4f);
+        Assert.AreEqual(-1f, velocidad.x, 1e-4f);
+        Assert.AreEqual(10f, velocidad.y, 1e-4f);
+    }
+
+    [Test]
+    public void Euler_explicito_gana_energia_y_la_orbita_se_abre_en_espiral()
+    {
+        Vector3 posicion = new Vector3(Radio, 0f, 0f);
+        Vector3 velocidad = new Vector3(0f, FisicaOrbital.VelocidadCircular(Masa, Radio), 0f);
+        float energiaInicial = Energia(posicion, velocidad);
+
+        for (int paso = 0; paso < 10 * PasosPorVuelta; paso++)
+            FisicaOrbital.PasoEulerExplicito(ref posicion, ref velocidad, Masa, Dt);
+
+        // Este test documenta el defecto: después de 10 vueltas el satélite está bastante más lejos
+        // y con más energía que al empezar, aunque nada lo empujó. Es error numérico puro.
+        Assert.Greater(posicion.magnitude, Radio * 1.2f);
+        Assert.Greater(Energia(posicion, velocidad), energiaInicial * 0.9f);    // −45 es "más" que −50
+    }
+
+    [Test]
+    public void Velocity_Verlet_promedia_la_aceleracion_del_principio_y_del_final_del_paso()
+    {
+        Vector3 posicion = new Vector3(10f, 0f, 0f);
+        Vector3 velocidad = new Vector3(0f, 10f, 0f);
+
+        FisicaOrbital.PasoVelocityVerlet(ref posicion, ref velocidad, Masa, 0.1f);
+
+        // a0 = (−10, 0, 0)
+        // posición nueva = (10, 0, 0) + (0, 10, 0)·0,1 + ½·(−10, 0, 0)·0,1² = (9,95; 1; 0)
+        // a1 = aceleración en la posición nueva ≈ (−9,9496; −1,0000; 0)
+        // velocidad nueva = (0, 10, 0) + ½·(a0 + a1)·0,1 ≈ (−0,9975; 9,9500; 0)
+        Assert.AreEqual(9.95f, posicion.x, 1e-3f);
+        Assert.AreEqual(1f, posicion.y, 1e-3f);
+        Assert.AreEqual(-0.9975f, velocidad.x, 1e-3f);
+        Assert.AreEqual(9.95f, velocidad.y, 1e-3f);
+    }
+
+    [Test]
+    public void Velocity_Verlet_es_mas_preciso_que_Euler_semi_implicito()
+    {
+        float desvioSemiImplicito = MayorDesvioDelRadio(Integrador.EulerSemiImplicito);
+        float desvioVerlet = MayorDesvioDelRadio(Integrador.VelocityVerlet);
+
+        // Con el mismo dt, Verlet se aparta del círculo ideal mucho menos (acá, menos del 0,5 %).
+        Assert.Less(desvioVerlet, desvioSemiImplicito);
+        Assert.Less(desvioVerlet, Radio * 0.005f);
+    }
+
+    [Test]
+    public void Paso_usa_el_integrador_que_se_le_pide()
+    {
+        foreach (Integrador integrador in System.Enum.GetValues(typeof(Integrador)))
+        {
+            Vector3 posicion = new Vector3(10f, 0f, 0f);
+            Vector3 velocidad = new Vector3(0f, 10f, 0f);
+            Vector3 posicionEsperada = posicion;
+            Vector3 velocidadEsperada = velocidad;
+
+            FisicaOrbital.Paso(integrador, ref posicion, ref velocidad, Masa, 0.1f);
+
+            if (integrador == Integrador.EulerExplicito)
+                FisicaOrbital.PasoEulerExplicito(ref posicionEsperada, ref velocidadEsperada, Masa, 0.1f);
+            else if (integrador == Integrador.EulerSemiImplicito)
+                FisicaOrbital.PasoEulerSemiImplicito(ref posicionEsperada, ref velocidadEsperada, Masa, 0.1f);
+            else
+                FisicaOrbital.PasoVelocityVerlet(ref posicionEsperada, ref velocidadEsperada, Masa, 0.1f);
+
+            Assert.AreEqual(posicionEsperada, posicion, integrador.ToString());
+            Assert.AreEqual(velocidadEsperada, velocidad, integrador.ToString());
+        }
+    }
+
+    // Simula 10 vueltas de la órbita circular y devuelve cuánto se apartó el radio de su valor ideal.
+    static float MayorDesvioDelRadio(Integrador integrador)
+    {
+        Vector3 posicion = new Vector3(Radio, 0f, 0f);
+        Vector3 velocidad = new Vector3(0f, FisicaOrbital.VelocidadCircular(Masa, Radio), 0f);
+
+        float mayorDesvio = 0f;
+        for (int paso = 0; paso < 10 * PasosPorVuelta; paso++)
+        {
+            FisicaOrbital.Paso(integrador, ref posicion, ref velocidad, Masa, Dt);
+            mayorDesvio = Mathf.Max(mayorDesvio, Mathf.Abs(posicion.magnitude - Radio));
+        }
+        return mayorDesvio;
+    }
+
     // Energía por unidad de masa: E = v²/2 − GM/r (cinética + potencial).
     static float Energia(Vector3 posicion, Vector3 velocidad)
     {

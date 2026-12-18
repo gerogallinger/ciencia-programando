@@ -18,6 +18,9 @@ public class Satelite : MonoBehaviour
     [Tooltip("Velocidad inicial, hacia arriba (eje Y). 10 = circular; entre 10 y 14,14 = elíptica; 14,14 o más = escape.")]
     [SerializeField] float velocidadInicial = 10f;
 
+    [Tooltip("Cómo se calcula cada paso. El Euler explícito se abre en espiral; los otros dos mantienen la órbita.")]
+    [SerializeField] Integrador integrador = Integrador.EulerSemiImplicito;
+
     // Estado de la simulación: dónde está el satélite y a qué velocidad va.
     // El planeta está en el origen, así que la posición también es el vector planeta → satélite.
     Vector3 posicion;
@@ -41,7 +44,7 @@ public class Satelite : MonoBehaviour
     // con un paso que cambia de cuadro a cuadro, el error del integrador también cambiaría.
     void FixedUpdate()
     {
-        FisicaOrbital.PasoEulerSemiImplicito(ref posicion, ref velocidad, masaPlaneta, Time.fixedDeltaTime);
+        FisicaOrbital.Paso(integrador, ref posicion, ref velocidad, masaPlaneta, Time.fixedDeltaTime);
         transform.position = posicion;
     }
 }

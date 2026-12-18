@@ -92,4 +92,64 @@ public static class FisicaOrbital
         velocidad += Aceleracion(posicion, masaPlaneta) * dt;
         posicion += velocidad * dt;
     }
+
+    // Euler explícito: el más intuitivo y el peor de los tres.
+    //
+    //   1) posición  += velocidad · dt       (con la velocidad VIEJA)
+    //   2) velocidad += aceleración · dt     (con la aceleración del punto de partida)
+    //
+    // Durante todo el paso avanza en línea recta, por la tangente. Como la órbita real se curva
+    // hacia el planeta, cada paso termina un poquito más afuera de donde debería, y ese error
+    // siempre va para el mismo lado: la energía crece paso a paso y la órbita se abre en espiral.
+    // Está acá para ver el problema, no para usarlo.
+    public static void PasoEulerExplicito(ref Vector3 posicion, ref Vector3 velocidad, float masaPlaneta, float dt)
+    {
+        Vector3 aceleracion = Aceleracion(posicion, masaPlaneta);
+        posicion += velocidad * dt;
+        velocidad += aceleracion * dt;
+    }
+
+    // Velocity Verlet: el más preciso de los tres, y casi igual de simple.
+    //
+    //   1) posición  += velocidad · dt + ½ · a0 · dt²    (a0 = aceleración donde estaba)
+    //   2) a1 = aceleración en la posición nueva
+    //   3) velocidad += ½ · (a0 + a1) · dt               (promedio del principio y del final)
+    //
+    // El término ½·a·dt² es el de la caída libre del colegio (x = x0 + v·t + ½·a·t²): tiene en cuenta
+    // que la trayectoria se curva dentro del paso. Y la velocidad usa el promedio de las dos
+    // aceleraciones en vez de una sola. Resultado: si el dt se achica a la mitad, el error baja
+    // a la cuarta parte (en los Euler, solo a la mitad). Tampoco acumula energía.
+    public static void PasoVelocityVerlet(ref Vector3 posicion, ref Vector3 velocidad, float masaPlaneta, float dt)
+    {
+        Vector3 aceleracionInicial = Aceleracion(posicion, masaPlaneta);
+        posicion += velocidad * dt + 0.5f * aceleracionInicial * dt * dt;
+
+        Vector3 aceleracionFinal = Aceleracion(posicion, masaPlaneta);
+        velocidad += 0.5f * (aceleracionInicial + aceleracionFinal) * dt;
+    }
+
+    // Da un paso con el integrador elegido. Lo usa Satelite, que deja elegirlo en el Inspector.
+    public static void Paso(Integrador integrador, ref Vector3 posicion, ref Vector3 velocidad, float masaPlaneta, float dt)
+    {
+        switch (integrador)
+        {
+            case Integrador.EulerExplicito:
+                PasoEulerExplicito(ref posicion, ref velocidad, masaPlaneta, dt);
+                break;
+            case Integrador.VelocityVerlet:
+                PasoVelocityVerlet(ref posicion, ref velocidad, masaPlaneta, dt);
+                break;
+            default:
+                PasoEulerSemiImplicito(ref posicion, ref velocidad, masaPlaneta, dt);
+                break;
+        }
+    }
+}
+
+// Las tres maneras de avanzar un paso de tiempo. Unity lo muestra como un desplegable en el Inspector.
+public enum Integrador
+{
+    EulerExplicito,
+    EulerSemiImplicito,
+    VelocityVerlet,
 }

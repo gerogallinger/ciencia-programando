@@ -290,6 +290,7 @@ MonoBehaviour:
   masaPlaneta: 1000
   distanciaInicial: 10
   velocidadInicial: 10
+  integrador: 1
 --- !u!23 &671933786
 MeshRenderer:
   m_ObjectHideFlags: 0

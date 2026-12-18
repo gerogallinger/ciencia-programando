@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 // Arma la escena "Orbitas" desde código, para no tener que crear y acomodar los objetos a mano.
 // Se ejecuta desde el menú del editor: Ciencia → Crear escena Orbitas.
@@ -32,7 +33,10 @@ public static class CrearEscenaOrbitas
         // El planeta queda fijo en el origen. La órbita va a estar en el plano XY
         // (X hacia la derecha, Y hacia arriba), así se ve de frente como en un dibujo.
         CrearCuerpo("Planeta", Vector3.zero, RadioPlaneta, new Color(0.2f, 0.45f, 0.9f));
-        CrearCuerpo("Satelite", new Vector3(DistanciaInicial, 0f, 0f), RadioSatelite, new Color(0.95f, 0.75f, 0.2f));
+        var satelite = CrearCuerpo("Satelite", new Vector3(DistanciaInicial, 0f, 0f), RadioSatelite, new Color(0.95f, 0.75f, 0.2f));
+
+        // El componente que lo mueve (Assets/Scripts/Satelite.cs).
+        satelite.AddComponent<Satelite>();
 
         // Cámara: mira de frente al plano XY desde atrás (Z negativo).
         // Ortográfica = sin perspectiva: una órbita circular se ve como un círculo perfecto.
@@ -48,6 +52,11 @@ public static class CrearEscenaOrbitas
         var luz = GameObject.Find("Directional Light");
         luz.transform.rotation = Quaternion.Euler(25f, -35f, 0f);
 
+        // URP guarda sus opciones de cámara y de luz en un componente extra. Unity lo agrega solo
+        // al abrir la escena; lo pedimos acá para que el archivo no cambie después por su cuenta.
+        camara.GetUniversalAdditionalCameraData();
+        luz.GetComponent<Light>().GetUniversalAdditionalLightData();
+
         EditorSceneManager.SaveScene(escena, RutaEscena);
 
         // "Orbitas" pasa a ser la única escena del juego compilado.
@@ -59,7 +68,7 @@ public static class CrearEscenaOrbitas
 
     // Crea una esfera con su color. No lleva collider ni Rigidbody: el movimiento
     // lo vamos a calcular nosotros, sin el motor de física de Unity.
-    static void CrearCuerpo(string nombre, Vector3 posicion, float radio, Color color)
+    static GameObject CrearCuerpo(string nombre, Vector3 posicion, float radio, Color color)
     {
         var cuerpo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         cuerpo.name = nombre;
@@ -68,6 +77,7 @@ public static class CrearEscenaOrbitas
 
         Object.DestroyImmediate(cuerpo.GetComponent<Collider>());
         cuerpo.GetComponent<MeshRenderer>().sharedMaterial = ObtenerMaterial(nombre, color);
+        return cuerpo;
     }
 
     // Devuelve el material Assets/Materiales/<nombre>.mat; si no existe, lo crea.

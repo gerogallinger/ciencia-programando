@@ -71,4 +71,25 @@ public static class FisicaOrbital
     {
         return Mathf.Sqrt(2f * G * masaPlaneta / distancia);
     }
+
+    // ---------- Integradores ----------
+    //
+    // La gravedad nos da la aceleración en cada punto, pero lo que queremos es la trayectoria.
+    // No hay que resolver ninguna ecuación: avanzamos de a pasitos de tiempo dt, suponiendo que
+    // durante cada pasito la aceleración casi no cambia. Eso es "integrar numéricamente".
+    // Cuanto más chico el dt, más se parece el resultado a la órbita real.
+
+    // Euler semi-implícito (o "simpléctico"): un paso de tiempo dt.
+    //
+    //   1) velocidad += aceleración · dt     (la gravedad cambia la velocidad)
+    //   2) posición  += velocidad · dt       (con la velocidad NUEVA, recién calculada)
+    //
+    // El orden importa. Si la posición usara la velocidad vieja sería el Euler "explícito",
+    // que en cada paso gana un poquito de energía y hace que la órbita se abra en espiral.
+    // Con este orden el error de energía oscila pero no se acumula, y la órbita queda cerrada.
+    public static void PasoEulerSemiImplicito(ref Vector3 posicion, ref Vector3 velocidad, float masaPlaneta, float dt)
+    {
+        velocidad += Aceleracion(posicion, masaPlaneta) * dt;
+        posicion += velocidad * dt;
+    }
 }

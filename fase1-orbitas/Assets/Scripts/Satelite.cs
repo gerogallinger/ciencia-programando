@@ -1,0 +1,47 @@
+using UnityEngine;
+
+// Mueve el satélite alrededor del planeta con nuestra propia física (no la de Unity).
+//
+// Es un MonoBehaviour: un componente que se le pega a un objeto de la escena. Unity llama
+// solo a sus métodos: Start una vez al arrancar, y FixedUpdate a intervalos fijos de tiempo.
+//
+// Los campos [SerializeField] aparecen en el Inspector (seleccionando "Satelite" en la escena)
+// y se pueden cambiar ahí sin tocar el código. Los cambios se aplican al volver a darle Play.
+public class Satelite : MonoBehaviour
+{
+    [Tooltip("Masa del planeta, M. Con G = 1 y M = 1000, a distancia 10 la velocidad circular es 10.")]
+    [SerializeField] float masaPlaneta = 1000f;
+
+    [Tooltip("Distancia inicial al centro del planeta, r. El satélite arranca a la derecha, sobre el eje X.")]
+    [SerializeField] float distanciaInicial = 10f;
+
+    [Tooltip("Velocidad inicial, hacia arriba (eje Y). 10 = circular; entre 10 y 14,14 = elíptica; 14,14 o más = escape.")]
+    [SerializeField] float velocidadInicial = 10f;
+
+    // Estado de la simulación: dónde está el satélite y a qué velocidad va.
+    // El planeta está en el origen, así que la posición también es el vector planeta → satélite.
+    Vector3 posicion;
+    Vector3 velocidad;
+
+    public Vector3 Posicion => posicion;
+    public Vector3 Velocidad => velocidad;
+
+    void Start()
+    {
+        // Condiciones iniciales: a la derecha del planeta y moviéndose hacia arriba.
+        // La velocidad es perpendicular a la línea que une planeta y satélite; con el valor
+        // justo (la velocidad circular) eso da un círculo, que se recorre en sentido antihorario.
+        posicion = new Vector3(distanciaInicial, 0f, 0f);
+        velocidad = new Vector3(0f, velocidadInicial, 0f);
+        transform.position = posicion;
+    }
+
+    // FixedUpdate corre siempre con el mismo paso de tiempo (Time.fixedDeltaTime, 0,02 s por defecto),
+    // sin importar a cuántos cuadros por segundo se dibuje. Para simular física conviene eso:
+    // con un paso que cambia de cuadro a cuadro, el error del integrador también cambiaría.
+    void FixedUpdate()
+    {
+        FisicaOrbital.PasoEulerSemiImplicito(ref posicion, ref velocidad, masaPlaneta, Time.fixedDeltaTime);
+        transform.position = posicion;
+    }
+}

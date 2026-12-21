@@ -1,0 +1,69 @@
+# CD: compila el simulador para WebGL y lo publica en GitHub Pages.
+#
+# Se dispara en cada push a main que toque el proyecto Unity, o a mano desde
+# la pestaña Actions ("Run workflow").
+#
+# Requiere:
+#   - los mismos tres secretos que el CI (ver docs/ci-cd.md);
+#   - Settings → Pages → Source: "GitHub Actions".
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fase1-orbitas/**'
+      - '.github/workflows/publicar.yml'
+  workflow_dispatch:
+
+# Una sola publicación a la vez; no se cancela una que ya está subiendo.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build WebGL
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: fase1-orbitas/Library
+          key: Library-webgl-${{ hashFiles('fase1-orbitas/Packages/packages-lock.json', 'fase1-orbitas/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-webgl-
+
+      - uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: fase1-orbitas
+          unityVersion: 6000.7.1f1
+          targetPlatform: WebGL
+          buildName: orbitas
+          versioning: None
+
+      # El build queda en build/WebGL/orbitas (index.html + carpeta Build).
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/WebGL/orbitas
+
+  deploy:
+    name: Publicar en Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -255,6 +255,28 @@ public static class FisicaOrbital
         return TipoOrbita.Eliptica;
     }
 
+    // Velocidad inicial que da cada tipo de órbita, saliendo de costado desde una distancia r.
+    // Todas se expresan como múltiplos de la velocidad circular a esa distancia (vc):
+    //
+    //   circular   1,0 · vc    justo lo que pide el círculo
+    //   elíptica   1,2 · vc    sobra un poco: se aleja y vuelve (e = 1,2² − 1 = 0,44)
+    //   escape     1,6 · vc    por encima de √2 = 1,41 · vc, que es la de escape
+    //   choque     0,3 · vc    falta mucho: cae, y el periapsis queda en apenas 0,05 · r
+    //
+    // Al ser proporciones, el preset sirve para cualquier distancia y cualquier masa.
+    public static float VelocidadDePreset(TipoOrbita tipo, float masaPlaneta, float distancia)
+    {
+        float circular = VelocidadCircular(masaPlaneta, distancia);
+
+        switch (tipo)
+        {
+            case TipoOrbita.Eliptica: return 1.2f * circular;
+            case TipoOrbita.Escape: return 1.6f * circular;
+            case TipoOrbita.Choque: return 0.3f * circular;
+            default: return circular;
+        }
+    }
+
     // ---------- Mirar hacia adelante ----------
 
     // Cuánto tarda en dar una vuelta completa. Es la tercera ley de Kepler:

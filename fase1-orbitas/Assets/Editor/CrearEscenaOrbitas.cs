@@ -39,6 +39,7 @@ public static class CrearEscenaOrbitas
         satelite.AddComponent<Satelite>();
         satelite.AddComponent<HudOrbita>();
         satelite.AddComponent<TrayectoriaOrbita>();
+        satelite.AddComponent<PanelDeControl>();
 
         // Cámara: mira de frente al plano XY desde atrás (Z negativo).
         // Ortográfica = sin perspectiva: una órbita circular se ve como un círculo perfecto.

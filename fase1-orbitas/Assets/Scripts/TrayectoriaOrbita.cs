@@ -48,6 +48,22 @@ public class TrayectoriaOrbita : MonoBehaviour
         prediccion.endWidth = 0.06f;
         prediccion.startColor = new Color(1f, 1f, 1f, 0.45f);
         prediccion.endColor = new Color(1f, 1f, 1f, 0.45f);
+
+        satelite.Reiniciado += BorrarEstela;
+    }
+
+    void OnDestroy()
+    {
+        // Quien se anota en un evento tiene que desanotarse al irse.
+        if (satelite != null)
+            satelite.Reiniciado -= BorrarEstela;
+    }
+
+    // Al reiniciar, el satélite salta de golpe al punto de salida. Sin esto, la estela
+    // uniría con una recta el lugar donde estaba y el lugar nuevo.
+    void BorrarEstela()
+    {
+        estela.Clear();
     }
 
     // Update corre una vez por cuadro dibujado. La predicción se recalcula entera cada vez,

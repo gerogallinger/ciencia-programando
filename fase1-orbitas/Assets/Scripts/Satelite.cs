@@ -6,7 +6,8 @@ using UnityEngine;
 // solo a sus métodos: Awake una vez al arrancar, y FixedUpdate a intervalos fijos de tiempo.
 //
 // Los campos [SerializeField] aparecen en el Inspector (seleccionando "Satelite" en la escena)
-// y se pueden cambiar ahí sin tocar el código. Los cambios se aplican al volver a darle Play.
+// y se pueden cambiar ahí sin tocar el código. Con Play en marcha se manejan desde el panel
+// en pantalla (PanelDeControl), que usa las propiedades públicas de más abajo.
 public class Satelite : MonoBehaviour
 {
     [Tooltip("Masa del planeta, M. Con G = 1 y M = 1000, a distancia 10 la velocidad circular es 10.")]
@@ -37,7 +38,18 @@ public class Satelite : MonoBehaviour
     public Vector3 Velocidad => velocidad;
     public float MasaPlaneta => masaPlaneta;
     public float RadioPlaneta => radioPlaneta;
-    public Integrador Integrador => integrador;
+
+    // Condiciones de lanzamiento. Cambiarlas no mueve al satélite: valen recién al llamar a Reiniciar.
+    public float DistanciaInicial { get => distanciaInicial; set => distanciaInicial = value; }
+    public float VelocidadInicial { get => velocidadInicial; set => velocidadInicial = value; }
+
+    // Estos dos se pueden cambiar en pleno vuelo: se leen en cada FixedUpdate.
+    public Integrador Integrador { get => integrador; set => integrador = value; }
+    public int EscalaDeTiempo { get => escalaDeTiempo; set => escalaDeTiempo = Mathf.Clamp(value, 1, 100); }
+
+    // Evento: una lista de métodos de otros componentes a los que avisar cuando el satélite
+    // vuelve al punto de salida. Lo usa la estela, que tiene que borrarse en ese momento.
+    public event System.Action Reiniciado;
 
     // Qué órbita corresponde a las condiciones de lanzamiento, y con cuánta energía salió.
     // Se calculan una sola vez, al arrancar: son el "pronóstico" contra el que comparar la simulación.
@@ -51,6 +63,12 @@ public class Satelite : MonoBehaviour
     // arrancan, el satélite ya está en su lugar de salida.
     void Awake()
     {
+        Reiniciar();
+    }
+
+    // Vuelve a lanzar el satélite con las condiciones iniciales que haya en ese momento.
+    public void Reiniciar()
+    {
         // Condiciones iniciales: a la derecha del planeta y moviéndose hacia arriba.
         // La velocidad es perpendicular a la línea que une planeta y satélite; con el valor
         // justo (la velocidad circular) eso da un círculo, que se recorre en sentido antihorario.
@@ -61,6 +79,8 @@ public class Satelite : MonoBehaviour
         TipoDeOrbita = FisicaOrbital.Clasificar(posicion, velocidad, masaPlaneta, radioPlaneta);
         EnergiaInicial = FisicaOrbital.Energia(posicion, velocidad, masaPlaneta);
         Choco = false;
+
+        Reiniciado?.Invoke();   // el "?." evita el error si nadie se anotó en el evento
     }
 
     // FixedUpdate corre siempre con el mismo paso de tiempo (Time.fixedDeltaTime, 0,02 s por defecto),

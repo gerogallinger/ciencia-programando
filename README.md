@@ -14,10 +14,15 @@ La explicación de la ciencia de cada fase está en [`docs/`](docs/).
 ## Fase 1: simulador de órbitas
 
 Un planeta en el centro y un satélite que se mueve con física propia (sin la gravedad de Unity).
-En pantalla se puede cambiar la masa, la distancia, la velocidad y la escala de tiempo, y se ve
+En pantalla se puede cambiar la distancia, la velocidad, el integrador y la escala de tiempo, y se ve
 si la órbita es circular o elíptica, o si el satélite escapa o choca contra el planeta.
 
 **Cómo abrirla:** Unity Hub → *Add* → *Add project from disk* → elegir la carpeta `fase1-orbitas/`.
+
+**La física, explicada:** [`docs/fase-1-orbitas.md`](docs/fase-1-orbitas.md).
+
+**Versión del editor:** Unity `6000.7.1f1` (Unity 6 LTS), plantilla *Universal 3D* (URP). Si el Hub
+ofrece abrirla con otra versión, conviene instalar esta misma para no migrar el proyecto.
 
 ## Convenciones
 

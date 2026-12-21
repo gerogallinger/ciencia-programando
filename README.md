@@ -21,6 +21,8 @@ si la órbita es circular o elíptica, o si el satélite escapa o choca contra e
 
 **La física, explicada:** [`docs/fase-1-orbitas.md`](docs/fase-1-orbitas.md).
 
+**Probalo en el navegador:** <https://gerogallinger.github.io/ciencia-programando/> (se publica solo con cada cambio en `main`; ver [`docs/ci-cd.md`](docs/ci-cd.md)).
+
 **Versión del editor:** Unity `6000.7.1f1` (Unity 6 LTS), plantilla *Universal 3D* (URP). Si el Hub
 ofrece abrirla con otra versión, conviene instalar esta misma para no migrar el proyecto.
 
